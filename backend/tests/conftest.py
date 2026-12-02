@@ -28,7 +28,7 @@ def app():
 @pytest.fixture()
 def client(app):
     # Entering the context triggers lifespan startup (which re-inits the db).
-    with TestClient(app) as c:
+    with TestClient(app, follow_redirects=False) as c:
         yield c
 
 

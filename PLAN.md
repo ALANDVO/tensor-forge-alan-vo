@@ -64,12 +64,16 @@ Tests: `backend/tests/test_forge_engine.py::test_forge_main_block_detected_as_en
 
 ### auth-oidc — OIDC Keycloak SAML-brokering authentication and role authorization
 
-Status: planned
+Status: in_progress
 
 Acceptance:
 - state+nonce+PKCE authorization code login through Keycloak
 - viewer/operator/admin roles enforced on data endpoints
 - SAML identity brokering documented
+
+Implementation: `backend/app/api/oidc.py - authorize, callback, userinfo endpoints`
+
+Tests: `backend/tests/test_api.py::test_oidc_authorize_redirects`, `backend/tests/test_api.py::test_oidc_callback_missing_code`, `backend/tests/test_api.py::test_oidc_callback_invalid_state`, `backend/tests/test_api.py::test_oidc_authorize_returns_302`, `backend/tests/test_api.py::test_oidc_callback_missing_params`, `backend/tests/test_api.py::test_oidc_userinfo_invalid_token`
 
 ### llm-advisory — Opt-in LLM advisory explanations with provider adapters
 
