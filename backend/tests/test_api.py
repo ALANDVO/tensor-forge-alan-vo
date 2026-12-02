@@ -140,7 +140,7 @@ def test_oidc_authorize_redirects(client):
     """OIDC authorize endpoint returns a 302 redirect to Keycloak."""
     r = client.get("/api/oidc/authorize")
     assert r.status_code == 302
-    assert "Keycloak" in r.headers.get("Location", "")
+    assert "auth.example.com" in r.headers.get("Location", "")
 
 
 def test_oidc_callback_missing_code(client):
