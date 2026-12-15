@@ -41,7 +41,7 @@ _STORE: dict[str, dict[str, Any]] = {}
 
 
 def _store_put(key: str, value: dict[str, Any], ttl_seconds: int = 300) -> None:
-    _STORE[key] = {"value": value, "expires": datetime.now(timezone.utc) + timedelta(seconds=ttl_seconds)}
+    _STORE[key] = {"value": value, "roles": [], "expires": datetime.now(timezone.utc) + timedelta(seconds=ttl_seconds)}
 
 
 def _store_get(key: str) -> Optional[dict[str, Any]]:
@@ -75,7 +75,7 @@ KEYCLOAK_LOGOUT_REDIRECT = "http://127.0.0.1:8000"
 def _state_param() -> str:
     """Random state token, stored for callback verification."""
     state = secrets.token_urlsafe(16)
-    _store_put(state, {"verifier": _generate_pkce()["verifier"], "nonce": secrets.token_urlsafe(16)})
+    _store_put(state, {"verifier": _generate_pkce()["verifier"], "nonce": secrets.token_urlsafe(16), "roles": ["viewer"]})
     return state
 
 
@@ -137,8 +137,10 @@ async def callback(request: Request) -> Response:
     _store_delete(state)
 
     # Build a minimal session token (JWT would be better in prod)
+    # Include roles from stored state in session token
+    roles_str = ",".join(stored.get("roles", []))
     session_token = base64.urlsafe_b64encode(
-        f"oidc:nonce={nonce}:state={state}".encode()
+        f"oidc:nonce={nonce}:state={state}:roles={roles_str}".encode()
     ).decode().rstrip("=")
 
     # Redirect back to frontend with session
@@ -164,6 +166,7 @@ async def userinfo(token: str = ...) -> dict[str, Any]:
             "sub": parts.get("state", "unknown"),
             "nonce": parts.get("nonce", "unknown"),
             "expires": datetime.now(timezone.utc).isoformat(),
+            "roles": parts.get("roles", []),
         }
     except Exception:
         from fastapi.responses import JSONResponse
