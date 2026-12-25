@@ -171,3 +171,34 @@ async def userinfo(token: str = ...) -> dict[str, Any]:
     except Exception:
         from fastapi.responses import JSONResponse
         return JSONResponse(status_code=400, content={"error": "invalid token"})
+
+# ---------------------------------------------------------------
+# Role enforcement dependency
+# ---------------------------------------------------------------
+
+def _decode_session_token(token: str) -> dict[str, Any]:
+    """Decode the OIDC session token to extract claims."""
+    try:
+        decoded = base64.urlsafe_b64decode(token.encode() + b"==").decode()
+        parts = {}
+        for seg in decoded.split(":"):
+            if "=" in seg:
+                k, v = seg.split("=", 1)
+                parts[k] = v
+        return parts
+    except Exception:
+        return {}
+
+def require_role(allowed: list[str]):
+    """FastAPI dependency to enforce role checking on data endpoints."""
+    async def dependency(token: str = ...) -> dict[str, Any]:
+        claims = _decode_session_token(token)
+        user_roles = claims.get("roles", "").split(",") if claims.get("roles") else []
+        if not any(role in user_roles for role in allowed):
+            from fastapi.responses import JSONResponse
+            return JSONResponse(
+                status_code=403,
+                content={"error": f"Insufficient roles. Required: {allowed}, Have: {user_roles}"}
+            )
+        return claims
+    return dependency
