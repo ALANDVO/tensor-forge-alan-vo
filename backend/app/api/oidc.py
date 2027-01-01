@@ -155,7 +155,9 @@ async def callback(request: Request) -> Response:
 async def userinfo(token: str = ...) -> dict[str, Any]:
     """Minimal userinfo endpoint - validates session token format."""
     try:
-        decoded = base64.urlsafe_b64decode(token.encode()).decode()
+        # Handle tokens with or without base64 padding
+        padded_token = token + '=' * (4 - len(token) % 4) if len(token) % 4 else token
+        decoded = base64.urlsafe_b64decode(padded_token.encode()).decode()
         # Parse: oidc:nonce=...:state=...
         parts = {}
         for seg in decoded.split(":"):
